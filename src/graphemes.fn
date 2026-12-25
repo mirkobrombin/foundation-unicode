@@ -1,0 +1,123 @@
+package unicode
+
+import std.text
+import vec
+
+// What the code points since the last boundary mean for the next one.
+struct graphemeState {
+    last u64
+    // Counts the regional indicators right before.
+    flags u64
+    // Tells whether an emoji was read, and only extending signs after it.
+    picture bool
+    // Tells whether a joiner came right after them.
+    joined bool
+    // Tells whether a consonant was read, 1, and a linker after it, 2.
+    conjunct u64
+
+    fn take(&self, kind u64) void {
+        self.joined = kind == 5 && self.picture
+        const wider = kind == 4 || kind == 15 || kind == 17
+        self.picture = kind == 14 || (wider && self.picture)
+        self.takeConjunct(kind)
+        self.flags = self.flags + 1 if kind == 6 else 0
+        self.last = kind
+    }
+
+    fn takeConjunct(&self, kind u64) void {
+        if kind == 16 {
+            self.conjunct = 1
+            return
+        }
+        if kind == 15 && self.conjunct > 0 {
+            self.conjunct = 2
+            return
+        }
+        if kind != 5 && kind != 17 && kind != 15 {
+            self.conjunct = 0
+        }
+    }
+
+    // Reports whether a kind goes on with what was read.
+    fn holds(self, kind u64) bool {
+        const last = self.last
+        if within(last, 1, 3) return last == 1 && kind == 2
+        if within(kind, 1, 3) return false
+        if joinsHangul(last, kind) || extendsAny(kind) return true
+        if last == 7 return true
+        if self.conjunct == 2 && kind == 16 return true
+        if self.joined && kind == 14 return true
+        last == 6 && kind == 6 && self.flags % 2 == 1
+    }
+}
+
+@total
+fn extendsAny(kind u64) bool
+ensures !result || kind >= 4
+{
+    if kind == 4 || kind == 5 || kind == 8 return true
+    if kind == 15 || kind == 17 return true
+    false
+}
+
+@total
+fn joinsHangul(last u64, kind u64) bool
+ensures !result || (last >= 9 && kind >= 9)
+{
+    if last == 9 {
+        if kind == 9 || kind == 10 || kind == 12 || kind == 13 return true
+        return false
+    }
+    if last == 12 || last == 10 {
+        if kind == 10 || kind == 11 return true
+        return false
+    }
+    if last == 13 || last == 11 {
+        if kind == 11 return true
+    }
+    false
+}
+
+// Returns where the grapheme that starts at a byte ends. A grapheme is what a
+// reader takes for one character: a letter with its marks, a flag, or an
+// emoji made of several.
+fn NextGrapheme(value String, at u64) u64 {
+    const first = CodeAt(value, at)
+    if first.Size == 0 return at
+    var state = graphemeState {
+        last = 0
+        flags = 0
+        picture = false
+        joined = false
+        conjunct = 0
+    }
+    state.take(graphemeOf(first.Value))
+    var end = at + first.Size
+    while true {
+        const next = CodeAt(value, end)
+        const kind = graphemeOf(next.Value)
+        if next.Size == 0 || !state.holds(kind) {
+            break
+        }
+        state.take(kind)
+        end += next.Size
+    }
+    end
+}
+
+fn parted(value String, next fn(String, u64) u64) vec.Vec<String> {
+    var out = vec.New<String>()
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        const end = next(value, at)
+        out.Push(slice(value, at, end))
+        at = end
+    }
+    out
+}
+
+// Cuts a text into its graphemes.
+fn Graphemes(value String) vec.Vec<String> {
+    parted(value, NextGrapheme)
+}

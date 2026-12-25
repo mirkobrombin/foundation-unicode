@@ -1,0 +1,148 @@
+package unicode
+
+import std.text
+import vec
+
+// Returns the release of the Unicode character database in use.
+fn Version() String {
+    "17.0.0"
+}
+
+// Returns the value of a symbol of base64url.
+@total
+fn symbolValue(code u64) u64
+ensures result < 64
+{
+    if code >= 65 && code <= 90 return code - 65
+    if code >= 97 && code <= 122 return code - 71
+    if code >= 48 && code <= 57 return code + 4
+    if code == 45 return 62
+    63
+}
+
+fn symbolAt(table String, at u64) u64 {
+    const code = text.ByteAt(table, at) else {
+        return 0
+    }
+    symbolValue(code)
+}
+
+fn numberAt(table fn(u64) u64, at u64, width u64) u64 {
+    var value u64 = 0
+    var index u64 = 0
+    while index < width {
+        value = value * 64 + table(at + index)
+        index += 1
+    }
+    value
+}
+
+// Finds a code point in a mapping and adds what it becomes. Without an entry
+// it adds nothing and returns false.
+fn expanded(
+    code u64,
+    count u64,
+    index fn(u64) u64,
+    texts fn(u64) u64,
+    &into vec.Words
+) bool {
+    var low u64 = 0
+    var high = count
+    while low < high {
+        const middle = low + (high - low) / 2
+        const found = numberAt(index, middle * 8, 4)
+        if found == code {
+            const start = numberAt(index, middle * 8 + 4, 3)
+            const size = index(middle * 8 + 7)
+            var at u64 = 0
+            while at < size {
+                into.Push(numberAt(texts, (start + at) * 4, 4))
+                at += 1
+            }
+            return true
+        }
+        if found < code {
+            low = middle + 1
+        } else {
+            high = middle
+        }
+    }
+    false
+}
+
+// A code point and the bytes it takes in UTF-8.
+struct Code {
+    // Holds the code point.
+    Value u64
+    // Holds the count of its bytes, zero past the end of the text.
+    Size u64
+}
+
+fn byteAt(value String, at u64) u64 {
+    const code = text.ByteAt(value, at) else {
+        return 0
+    }
+    code
+}
+
+// Reads the code point that starts at a byte of a text.
+fn CodeAt(value String, at u64) Code {
+    const first = text.ByteAt(value, at) else {
+        return Code { Value = 0 Size = 0 }
+    }
+    if first < 128 return Code { Value = first Size = 1 }
+    const second = byteAt(value, at + 1) & 63
+    if first < 224 {
+        return Code { Value = ((first & 31) << 6) | second Size = 2 }
+    }
+    const third = byteAt(value, at + 2) & 63
+    const upper = (second << 6) | third
+    if first < 240 {
+        return Code { Value = ((first & 15) << 12) | upper Size = 3 }
+    }
+    const fourth = byteAt(value, at + 3) & 63
+    Code { Value = ((first & 7) << 18) | (upper << 6) | fourth Size = 4 }
+}
+
+// Lists the code points of a text.
+fn Codes(value String) vec.Words {
+    var out = vec.NewWords()
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        const code = CodeAt(value, at)
+        out.Push(code.Value)
+        at += code.Size
+    }
+    out
+}
+
+// Makes a text of code points. One that no text can hold becomes U+FFFD.
+fn FromCodes(codes vec.Words) String {
+    var builder = text.NewBuilder()
+    var index usize = 0
+    while index < codes.Len() {
+        var code = codes.At(index)
+        if code > 1114111 || (code >= 55296 && code <= 57343) {
+            code = 65533
+        }
+        const written = builder.WriteCodePoint(code) else {
+            panic("out of memory")
+        }
+        if !written {
+            panic("out of memory")
+        }
+        index += 1
+    }
+    const out = builder.Finish() else {
+        panic("out of memory")
+    }
+    out
+}
+
+fn slice(value String, start u64, end u64) String {
+    const part = text.Slice(value, start, end) else {
+        return ""
+    }
+    part
+}

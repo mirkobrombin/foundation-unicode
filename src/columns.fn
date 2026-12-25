@@ -1,0 +1,61 @@
+package unicode
+
+import std.text
+
+// Returns the columns a grapheme takes: those of its widest code point, and
+// two for one shown as an emoji.
+fn graphemeWidth(value String, start u64, end u64) u64 {
+    var out u64 = 0
+    var emoji = false
+    var flags u64 = 0
+    var at = start
+    while at < end {
+        const code = CodeAt(value, at)
+        var width = widthOf(code.Value)
+        if width == 3 {
+            emoji = true
+            width = 1
+        }
+        if within(code.Value, 127462, 127487) {
+            flags += 1
+        }
+        if code.Value == 65039 && emoji {
+            width = 2
+        }
+        if width > out {
+            out = width
+        }
+        at += code.Size
+    }
+    if flags == 2 return 2
+    out
+}
+
+// Counts the columns a text takes in a terminal. Chinese, Japanese and Korean
+// letters and emoji take two, marks and control characters none.
+fn Width(value String) u64 {
+    var out u64 = 0
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        const end = NextGrapheme(value, at)
+        out += graphemeWidth(value, at, end)
+        at = end
+    }
+    out
+}
+
+// Returns the start of a text that fits a number of columns, cut between
+// graphemes.
+fn Fit(value String, columns u64) String {
+    var used u64 = 0
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        const end = NextGrapheme(value, at)
+        used += graphemeWidth(value, at, end)
+        if used > columns return slice(value, 0, at)
+        at = end
+    }
+    text.Copy(value)
+}

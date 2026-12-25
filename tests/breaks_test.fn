@@ -1,0 +1,63 @@
+package unicode
+
+import vec
+
+// Reads a line of a break test: `|` parts two code points and `+` joins them.
+fn checkBreaks(cells vec.Vec<String>, cut fn(String) vec.Vec<String>) void {
+    var want = vec.New<String>()
+    var part = vec.NewWords()
+    var whole = vec.NewWords()
+    var at usize = 1
+    while at < cells.Len() {
+        const mark = cell(cells, at)
+        if mark == "|" {
+            want.Push(FromCodes(part))
+            part = vec.NewWords()
+        } else {
+            if mark != "+" {
+                part.Push(hexadecimal(mark))
+                whole.Push(hexadecimal(mark))
+            }
+        }
+        at += 1
+    }
+    const source = FromCodes(whole)
+    const got = cut(source)
+    if got.Len() != want.Len() {
+        panic("cut " + shownCodes(source))
+    }
+    at = 0
+    while at < want.Len() {
+        expectSame(cell(got, at), cell(want, at), "cut " + shownCodes(source))
+        at += 1
+    }
+}
+
+test "the grapheme test of the Unicode standard passes" {
+    const lines = eachLine(
+        "testdata/graphemes.txt",
+        fn(cells vec.Vec<String>) void {
+            checkBreaks(cells, Graphemes)
+        }
+    )
+    expect(lines > 700)
+}
+
+test "the word test of the Unicode standard passes" {
+    const lines = eachLine(
+        "testdata/words.txt",
+        fn(cells vec.Vec<String>) void {
+            checkBreaks(cells, Words)
+        }
+    )
+    expect(lines > 1800)
+}
+
+test "texts are measured in columns" {
+    expect(Width("abc") == 3 && Width("") == 0 && Width("日本") == 4)
+    expect(Width("e\t") == 1 && Width("👨‍👩‍👧") == 2 && Width("🇮🇹x") == 3)
+    expect(Width("é") == 1 && Width("❤️") == 2 && Width("❤") == 1)
+    expect(Width("한") == 2 && Width("ｱ") == 1)
+    expect(Fit("日本語", 5) == "日本" && Fit("ab", 5) == "ab")
+    expect(Fit("a👨‍👩‍👧b", 2) == "a" && Fit("abc", 0) == "")
+}

@@ -1,0 +1,171 @@
+package unicode
+
+import std.text
+import vec
+
+fn combiningClass(code u64) u64 {
+    const at = combiningOf(code) * 2
+    symbolAt(classes(), at) * 64 + symbolAt(classes(), at + 1)
+}
+
+// Hangul syllables are not in the tables: their parts follow from the
+// number of the syllable.
+@total
+fn isSyllable(code u64) bool
+ensures !result || code >= 44032
+{
+    if code < 44032 || code > 55203 return false
+    true
+}
+
+fn breakSyllable(code u64, &into vec.Words) void {
+    const index = code - 44032
+    into.Push(4352 + index / 588)
+    into.Push(4449 + index % 588 / 28)
+    if index % 28 > 0 {
+        into.Push(4519 + index % 28)
+    }
+}
+
+fn breakCode(code u64, compatible bool, &into vec.Words) void {
+    if code < 160 {
+        into.Push(code)
+        return
+    }
+    if isSyllable(code) {
+        breakSyllable(code, &into)
+        return
+    }
+    if compatible && compatibleForms(code, &into) return
+    if canonicalForms(code, &into) return
+    into.Push(code)
+}
+
+// Sorts the marks between two letters by their class. Marks of the same
+// class keep their order.
+fn sortMarks(&codes vec.Words) void {
+    var index usize = 1
+    while index < codes.Len() {
+        const code = codes.At(index)
+        const class = combiningClass(code)
+        var at = index
+        while class > 0 && at > 0 {
+            const before = codes.At(at - 1)
+            if combiningClass(before) <= class {
+                break
+            }
+            codes.Set(at, before)
+            at -= 1
+        }
+        codes.Set(at, code)
+        index += 1
+    }
+}
+
+fn broken(value String, compatible bool) vec.Words {
+    var out = vec.NewWords()
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        const code = CodeAt(value, at)
+        breakCode(code.Value, compatible, &out)
+        at += code.Size
+    }
+    sortMarks(&out)
+    out
+}
+
+// Returns the code point two others join into, zero when they do not.
+fn joinedCode(first u64, second u64) u64 {
+    if within(first, 4352, 4370) && within(second, 4449, 4469) {
+        return 44032 + (first - 4352) * 588 + (second - 4449) * 28
+    }
+    if isSyllable(first) && within(second, 4520, 4546) {
+        if (first - 44032) % 28 == 0 return first + second - 4519
+    }
+    const wanted = first * 16777216 + second
+    var low u64 = 0
+    var high = compositionCount()
+    while low < high {
+        const middle = low + (high - low) / 2
+        const found = numberAt(compositions, middle * 12, 8)
+        if found == wanted return numberAt(compositions, middle * 12 + 8, 4)
+        if found < wanted {
+            low = middle + 1
+        } else {
+            high = middle
+        }
+    }
+    0
+}
+
+fn joined(codes vec.Words) vec.Words {
+    var out = vec.NewWords()
+    // The last letter marks may join, and the class of the mark before.
+    var starter usize = 0
+    var started = false
+    var last u64 = 0
+    var index usize = 0
+    while index < codes.Len() {
+        const code = codes.At(index)
+        const class = combiningClass(code)
+        index += 1
+        const beside = started && starter + 1 == out.Len()
+        var made u64 = 0
+        if started && (beside || last < class) {
+            made = joinedCode(out.At(starter), code)
+        }
+        if made > 0 {
+            out.Set(starter, made)
+            continue
+        }
+        if class == 0 {
+            starter = out.Len()
+            started = true
+        }
+        last = class
+        out.Push(code)
+    }
+    out
+}
+
+// Reports whether every code point comes before the first one that
+// normalization can change.
+fn isPlain(value String, first u64) bool {
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        if byteAt(value, at) >= first return false
+        at += 1
+    }
+    true
+}
+
+// Returns a text with every letter and its marks joined as far as they can
+// be. This is the form to store and compare.
+fn NFC(value String) String {
+    // Code points before U+0300 never change, and those bytes start at 204.
+    if isPlain(value, 204) return text.Copy(value)
+    FromCodes(joined(broken(value, false)))
+}
+
+// Returns a text with every letter and its marks apart.
+fn NFD(value String) String {
+    if isPlain(value, 128) return text.Copy(value)
+    FromCodes(broken(value, false))
+}
+
+// Returns a text joined as `NFC` does, with signs that only look different,
+// such as `ﬁ` or `①`, turned into plain ones. It loses the difference, so it
+// is for searching and for names that must not be mistaken.
+fn NFKC(value String) String {
+    if isPlain(value, 128) return text.Copy(value)
+    FromCodes(joined(broken(value, true)))
+}
+
+// Returns a text with letters and marks apart and signs turned into plain
+// ones.
+fn NFKD(value String) String {
+    if isPlain(value, 128) return text.Copy(value)
+    FromCodes(broken(value, true))
+}

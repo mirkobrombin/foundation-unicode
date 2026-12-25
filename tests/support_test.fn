@@ -1,0 +1,76 @@
+package unicode
+
+import std.format
+import std.fs
+import std.parse
+import std.text
+import vec
+
+// Visits the lines of a file with their cells, which blanks part.
+fn eachLine(path String, visit fn(vec.Vec<String>) void) usize {
+    const content = fs.ReadTextSync(path, 4194304) else {
+        panic("cannot read " + path)
+    }
+    var cells = vec.New<String>()
+    var lines usize = 0
+    var start u64 = 0
+    var at u64 = 0
+    const size = text.ByteLen(content)
+    while at < size {
+        const code = byteAt(content, at)
+        if code == 32 || code == 10 {
+            cells.Push(slice(content, start, at))
+            start = at + 1
+        }
+        if code == 10 {
+            visit(cells)
+            cells.Clear()
+            lines += 1
+        }
+        at += 1
+    }
+    lines
+}
+
+fn cell(cells vec.Vec<String>, at usize) String {
+    const found = cells.At(at, text.Copy) else {
+        panic("missing cell")
+    }
+    found
+}
+
+fn decimal(value String) u64 {
+    const read = parse.U64(value) else {
+        panic("number " + value)
+    }
+    read
+}
+
+fn hexadecimal(value String) u64 {
+    var out u64 = 0
+    var at u64 = 0
+    while at < text.ByteLen(value) {
+        const code = byteAt(value, at)
+        const digit = code - 48 if code < 58 else code - 55
+        out = out * 16 + digit
+        at += 1
+    }
+    out
+}
+
+fn shownCodes(value String) String {
+    const codes = Codes(value)
+    var out = ""
+    var index usize = 0
+    while index < codes.Len() {
+        out += format.U64(codes.At(index)) + " "
+        index += 1
+    }
+    out
+}
+
+fn expectSame(got String, want String, about String) void {
+    if got != want {
+        panic(about + ": " + shownCodes(got) + "not " + shownCodes(want))
+    }
+}

@@ -1,0 +1,11 @@
+package unicode
+
+fn compositionCount() u64 {
+    961
+}
+
+// Lists the combining classes in use, each with two symbols.
+fn classes() String {
+    "AAABAGAHAIAJAKALAMANAOAPAQARASATAUAVAWAXAYAZAaAbAcAdAeAfAgAhAiAjAk" +
+        "BUBbBnBrB2B6CBCCCEDKDWDYDaDcDeDgDiDkDmDoDpDqDw"
+}

@@ -1,0 +1,76 @@
+package unicode
+
+import std.format
+import std.text
+import vec
+
+// Splits cells of code points at the empty ones: a semicolon parts them.
+fn columns(cells vec.Vec<String>) vec.Vec<String> {
+    var out = vec.New<String>()
+    var codes = vec.NewWords()
+    var at usize = 0
+    while at < cells.Len() {
+        var part = cell(cells, at)
+        while true {
+            const cut = text.Find(part, ";") else {
+                break
+            }
+            codes.Push(hexadecimal(slice(part, 0, cut)))
+            out.Push(FromCodes(codes))
+            codes = vec.NewWords()
+            part = slice(part, cut + 1, text.ByteLen(part))
+        }
+        codes.Push(hexadecimal(part))
+        at += 1
+    }
+    out.Push(FromCodes(codes))
+    out
+}
+
+fn checkForms(columns vec.Vec<String>) void {
+    var at usize = 0
+    while at < 5 {
+        const source = cell(columns, at)
+        const plain = at > 2
+        const joined usize = 3 if plain else 1
+        const apart usize = 4 if plain else 2
+        expectSame(NFC(source), cell(columns, joined), "NFC")
+        expectSame(NFD(source), cell(columns, apart), "NFD")
+        expectSame(NFKC(source), cell(columns, 3), "NFKC")
+        expectSame(NFKD(source), cell(columns, 4), "NFKD")
+        at += 1
+    }
+}
+
+test "the normalization test of the Unicode standard passes" {
+    const lines = eachLine(
+        "testdata/normal.txt",
+        fn(cells vec.Vec<String>) void {
+            checkForms(columns(cells))
+        }
+    )
+    expect(lines > 20000)
+}
+
+test "code points outside the tables stay as they are" {
+    var code u64 = 0
+    var changed = 0
+    while code < 1114112 {
+        var out = vec.NewWords()
+        const listed = compatibleForms(code, &out) ||
+            canonicalForms(code, &out)
+        if listed {
+            changed += 1
+        }
+        code += 1
+    }
+    // The database gives 5914 code points a decomposition.
+    if changed != 5914 {
+        panic(format.I32(changed))
+    }
+}
+
+test "plain text is copied" {
+    expect(NFC("Straße") == "Straße" && NFKC("abc") == "abc" && NFD("") == "")
+    expect(NFKC("ﬁn ①") == "fin 1" && NFC("é") == "é")
+}

@@ -1,0 +1,127 @@
+package unicode
+
+import std.text
+import vec
+
+fn mapped(
+    value String,
+    change fn(u64, &vec.Words) bool
+) String {
+    var out = vec.NewWords()
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        const code = CodeAt(value, at)
+        if !change(code.Value, &out) {
+            out.Push(code.Value)
+        }
+        at += code.Size
+    }
+    FromCodes(out)
+}
+
+// Returns a text in upper case. `ß` becomes `SS`.
+fn Upper(value String) String {
+    mapped(value, upperCases)
+}
+
+// Returns a text in lower case. A sigma that ends a word becomes `ς`.
+fn Lower(value String) String {
+    const codes = Codes(value)
+    var out = vec.NewWords()
+    var index usize = 0
+    while index < codes.Len() {
+        lowerAt(codes, index, &out)
+        index += 1
+    }
+    FromCodes(out)
+}
+
+fn lowerAt(codes vec.Words, index usize, &out vec.Words) void {
+    const code = codes.At(index)
+    if code == 931 && endsWord(codes, index) {
+        out.Push(962)
+        return
+    }
+    if !lowerCases(code, &out) {
+        out.Push(code)
+    }
+}
+
+// Reports whether a letter comes before a place and none after it. Signs
+// such as marks and apostrophes do not count.
+fn endsWord(codes vec.Words, index usize) bool {
+    var at = index
+    var before = false
+    while at > 0 && !before {
+        at -= 1
+        const kind = casingOf(codes.At(at))
+        if kind == 0 return false
+        before = kind == 1
+    }
+    if !before return false
+    at = index + 1
+    while at < codes.Len() {
+        const kind = casingOf(codes.At(at))
+        if kind == 1 return false
+        if kind == 0 return true
+        at += 1
+    }
+    true
+}
+
+// Returns a text with every word starting in upper case and going on in
+// lower case.
+fn Title(value String) String {
+    var out = ""
+    var at u64 = 0
+    const size = text.ByteLen(value)
+    while at < size {
+        const end = NextWord(value, at)
+        out += titled(slice(value, at, end))
+        at = end
+    }
+    out
+}
+
+fn titled(word String) String {
+    const codes = Codes(word)
+    var out = vec.NewWords()
+    var index usize = 0
+    // Signs before the first letter stay as they are.
+    while index < codes.Len() && casingOf(codes.At(index)) % 2 == 0 {
+        out.Push(codes.At(index))
+        index += 1
+    }
+    if index < codes.Len() {
+        const code = codes.At(index)
+        if !titleCases(code, &out) && !upperCases(code, &out) {
+            out.Push(code)
+        }
+        index += 1
+    }
+    while index < codes.Len() {
+        lowerAt(codes, index, &out)
+        index += 1
+    }
+    FromCodes(out)
+}
+
+// Returns the form that a text shares with every other that differs only in
+// case. It is for comparing, not for showing.
+fn Fold(value String) String {
+    mapped(value, foldCases)
+}
+
+// Reports whether two texts differ at most in case.
+fn EqualFold(left String, right String) bool {
+    text.Equal(Fold(left), Fold(right))
+}
+
+// Returns the single code point that stands for one in any case. Where only
+// several can, such as for `ß`, it returns the code point itself.
+fn FoldCode(code u64) u64 {
+    var out = vec.NewWords()
+    if !foldSingles(code, &out) return code
+    out.At(0)
+}

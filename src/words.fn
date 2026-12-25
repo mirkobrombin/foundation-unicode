@@ -1,0 +1,152 @@
+package unicode
+
+import vec
+
+@total
+fn isWordLetter(kind u64) bool
+ensures !result || kind >= 9
+{
+    if kind == 9 || kind == 10 || kind == 20 return true
+    false
+}
+
+// Reports whether a sign may stand between two letters of a word.
+@total
+fn partsLetters(kind u64) bool
+ensures !result || (kind >= 11 && kind <= 14)
+{
+    if kind == 11 || kind == 13 || kind == 14 return true
+    false
+}
+
+// Reports whether a sign may stand between two digits of a number.
+@total
+fn partsDigits(kind u64) bool
+ensures !result || (kind >= 11 && kind <= 15)
+{
+    if kind == 11 || kind == 13 || kind == 15 return true
+    false
+}
+
+// Reports whether a kind is passed over when the kinds beside it are
+// compared.
+@total
+fn isIgnored(kind u64) bool
+ensures result == (kind >= 4 && kind <= 6)
+{
+    if kind < 4 || kind > 6 return false
+    true
+}
+
+struct wordState {
+    // The last kind, whatever it is.
+    raw u64
+    // The last kinds that count.
+    last u64
+    before u64
+    flags u64
+
+    fn take(&self, kind u64) void {
+        self.raw = kind
+        if isIgnored(kind) return
+        self.before = self.last
+        self.last = kind
+        self.flags = self.flags + 1 if kind == 7 else 0
+    }
+
+    // Decides from the kinds that stand right beside each other: 1 to go on,
+    // 2 to break, 0 when the others decide.
+    fn beside(self, kind u64) u64 {
+        if self.raw == 1 && kind == 2 return 1
+        if within(self.raw, 1, 3) || within(kind, 1, 3) return 2
+        if self.raw == 5 && kind >= 19 return 1
+        if self.raw == 18 && kind == 18 return 1
+        if isIgnored(kind) return 1
+        0
+    }
+
+    // Reports whether a kind goes on with what was read, given the kind that
+    // counts after it.
+    fn holds(self, kind u64, after u64) bool {
+        const last = self.last
+        if isWordLetter(last) && self.holdsLetter(kind, after) return true
+        if isWordLetter(kind) && isWordLetter(self.before) {
+            if partsLetters(last) return true
+            if last == 12 && self.before == 9 && kind == 9 return true
+        }
+        if last == 16 && isWordLetter(kind) return true
+        if self.holdsNumber(kind, after) || holdsJoiner(last, kind) {
+            return true
+        }
+        last == 7 && kind == 7 && self.flags % 2 == 1
+    }
+
+    fn holdsLetter(self, kind u64, after u64) bool {
+        if isWordLetter(kind) || kind == 16 return true
+        if partsLetters(kind) && isWordLetter(after) return true
+        if self.last != 9 return false
+        kind == 11 || (kind == 12 && after == 9)
+    }
+
+    fn holdsNumber(self, kind u64, after u64) bool {
+        if self.last == 16 {
+            if kind == 16 return true
+            return partsDigits(kind) && after == 16
+        }
+        kind == 16 && self.before == 16 && partsDigits(self.last)
+    }
+}
+
+fn holdsJoiner(last u64, kind u64) bool {
+    if last == 8 && kind == 8 return true
+    const left = isWordLetter(last) || last == 16 || last == 8
+    const right = isWordLetter(kind) || kind == 16 || kind == 8
+    if kind == 17 && (left || last == 17) return true
+    last == 17 && right
+}
+
+// Returns the first kind that counts at a place or after it.
+fn kindAfter(value String, from u64) u64 {
+    var at = from
+    while true {
+        const next = CodeAt(value, at)
+        if next.Size == 0 return 0
+        const kind = wordOf(next.Value)
+        if !isIgnored(kind) return kind
+        at += next.Size
+    }
+    0
+}
+
+// Returns where the word that starts at a byte ends. The spaces and signs
+// between words count as words of their own.
+fn NextWord(value String, at u64) u64 {
+    const first = CodeAt(value, at)
+    if first.Size == 0 return at
+    var state = wordState { raw = 0 last = 0 before = 0 flags = 0 }
+    state.take(wordOf(first.Value))
+    var end = at + first.Size
+    while true {
+        const next = CodeAt(value, end)
+        if next.Size == 0 {
+            break
+        }
+        const kind = wordOf(next.Value)
+        const after = end + next.Size
+        const decided = state.beside(kind)
+        if decided == 2 {
+            break
+        }
+        if decided == 0 && !state.holds(kind, kindAfter(value, after)) {
+            break
+        }
+        state.take(kind)
+        end = after
+    }
+    end
+}
+
+// Cuts a text into its words, with the spaces and signs between them.
+fn Words(value String) vec.Vec<String> {
+    parted(value, NextWord)
+}

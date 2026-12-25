@@ -1,0 +1,82 @@
+package unicode
+
+import vec
+
+fn checkCase(cells vec.Vec<String>) void {
+    var one = vec.NewWords()
+    one.Push(decimal(cell(cells, 1)))
+    var many = vec.NewWords()
+    var at usize = 2
+    while at < cells.Len() {
+        many.Push(decimal(cell(cells, at)))
+        at += 1
+    }
+    const source = FromCodes(one)
+    const want = FromCodes(many)
+    const kind = cell(cells, 0)
+    if kind == "l" {
+        expectSame(Lower(source), want, "lower")
+    }
+    if kind == "u" {
+        expectSame(Upper(source), want, "upper")
+    }
+    if kind == "t" {
+        expectSame(Title(source), want, "title")
+    }
+    if kind == "f" {
+        expectSame(Fold(source), want, "fold")
+    }
+}
+
+test "every code point changes case as in Python" {
+    expect(eachLine("testdata/cases.txt", checkCase) > 5000)
+}
+
+test "whole texts change case" {
+    expect(Upper("straße, ŉ") == "STRASSE, ʼN")
+    expect(Lower("ΟΔΥΣΣΕΥΣ ΣΑΣ. Σ") == "οδυσσευς σας. σ")
+    expect(Title("élan VITAL, 'tis don't ǆ") == "Élan Vital, 'Tis Don't ǅ")
+    expect(EqualFold("STRASSE", "straße") && !EqualFold("a", "b"))
+    expect(EqualFold("ΣΊΣΥΦΟΣ", "σίσυφος"))
+    expect(FoldCode(65) == 97 && FoldCode(8490) == 107)
+    expect(FoldCode(223) == 223 && FoldCode(49) == 49)
+}
+
+test "categories are those of Python" {
+    const lines = eachLine(
+        "testdata/categories.txt",
+        fn(cells vec.Vec<String>) void {
+            const want = cell(cells, 2)
+            var code = decimal(cell(cells, 0))
+            const end = decimal(cell(cells, 1))
+            // Long ranges hold one kind of code point each.
+            while code < end {
+                if Category(code) != want {
+                    panic(want + " at " + cell(cells, 0))
+                }
+                const step u64 = 1 if end - code < 4000 else 997
+                code += step
+            }
+        }
+    )
+    expect(lines > 3000)
+}
+
+test "code points are told apart" {
+    expect(IsLetter(233) && !IsLetter(49) && IsNumber(49) && IsMark(769))
+    expect(IsPunctuation(33) && IsSymbol(8364) && IsSeparator(32))
+    expect(IsSymbol(128512) && !IsLetter(1114111))
+    expect(Script(97) == "Latin" && ScriptTag(97) == "Latn")
+    expect(Script(12354) == "Hiragana" && Script(44) == "Common")
+    expect(ScriptTag(1488) == "Hebr" && Script(888) == "Unknown")
+    expect(Category(1114112) == "Cn")
+}
+
+test "code points no text can hold are replaced" {
+    var codes = vec.NewWords()
+    codes.Push(55296)
+    codes.Push(1114112)
+    codes.Push(128512)
+    expect(FromCodes(codes) == "��😀")
+    expect(CodeAt("a", 1).Size == 0)
+}

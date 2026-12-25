@@ -1,0 +1,67 @@
+package unicode
+
+import std.text
+
+// Returns the general category of a code point in two letters, such as `Lu`
+// for a capital letter. One that is not assigned is `Cn`.
+fn Category(code u64) String {
+    const names = "CnLuLlLtLmLoMnMcMeNdNlNoPcPdPsPePiPfPoSmScSkSoZsZlZpCcCfCsCo"
+    const at = categoryOf(code) * 2
+    slice(names, at, at + 2)
+}
+
+@total
+fn within(value u64, first u64, last u64) bool
+ensures result == (value >= first && value <= last)
+{
+    if value < first || value > last return false
+    true
+}
+
+// Reports whether a code point is a letter of any script.
+fn IsLetter(code u64) bool {
+    within(categoryOf(code), 1, 5)
+}
+
+// Reports whether a code point is a mark that joins the letter before it.
+fn IsMark(code u64) bool {
+    within(categoryOf(code), 6, 8)
+}
+
+// Reports whether a code point is a digit or stands for a number.
+fn IsNumber(code u64) bool {
+    within(categoryOf(code), 9, 11)
+}
+
+// Reports whether a code point is a punctuation mark.
+fn IsPunctuation(code u64) bool {
+    within(categoryOf(code), 12, 18)
+}
+
+// Reports whether a code point is a symbol, emoji included.
+fn IsSymbol(code u64) bool {
+    within(categoryOf(code), 19, 22)
+}
+
+// Reports whether a code point parts words, lines or paragraphs.
+fn IsSeparator(code u64) bool {
+    within(categoryOf(code), 23, 25)
+}
+
+// Returns the script of a code point, such as `Latin` or `Old_Italic`. Signs
+// in general use are `Common`, and one that is not assigned is `Unknown`.
+fn Script(code u64) String {
+    const at = scriptOf(code) * 24
+    const name = slice(scriptNames(), at, at + 24)
+    const end = text.Find(name, " ") else {
+        return name
+    }
+    slice(name, 0, end)
+}
+
+// Returns the four letters ISO 15924 gives the script of a code point, such
+// as `Latn`.
+fn ScriptTag(code u64) String {
+    const at = scriptOf(code) * 4
+    slice(scriptTags(), at, at + 4)
+}

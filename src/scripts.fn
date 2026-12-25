@@ -1,0 +1,86 @@
+package unicode
+
+fn scriptNames() String {
+    "Unknown                 Common                  Latin             " +
+        "      Greek                   Cyrillic                Armenian    " +
+        "            Hebrew                  Arabic                  Syriac" +
+        "                  Thaana                  Devanagari              " +
+        "Bengali                 Gurmukhi                Gujarati          " +
+        "      Oriya                   Tamil                   Telugu      " +
+        "            Kannada                 Malayalam               Sinhal" +
+        "a                 Thai                    Lao                     " +
+        "Tibetan                 Myanmar                 Georgian          " +
+        "      Hangul                  Ethiopic                Cherokee    " +
+        "            Canadian_Aboriginal     Ogham                   Runic " +
+        "                  Khmer                   Mongolian               " +
+        "Hiragana                Katakana                Bopomofo          " +
+        "      Han                     Yi                      Old_Italic  " +
+        "            Gothic                  Deseret                 Inheri" +
+        "ted               Tagalog                 Hanunoo                 " +
+        "Buhid                   Tagbanwa                Limbu             " +
+        "      Tai_Le                  Linear_B                Ugaritic    " +
+        "            Shavian                 Osmanya                 Cyprio" +
+        "t                 Braille                 Buginese                " +
+        "Coptic                  New_Tai_Lue             Glagolitic        " +
+        "      Tifinagh                Syloti_Nagri            Old_Persian " +
+        "            Kharoshthi              Balinese                Cuneif" +
+        "orm               Phoenician              Phags_Pa                " +
+        "Nko                     Sundanese               Lepcha            " +
+        "      Ol_Chiki                Vai                     Saurashtra  " +
+        "            Kayah_Li                Rejang                  Lycian" +
+        "                  Carian                  Lydian                  " +
+        "Cham                    Tai_Tham                Tai_Viet          " +
+        "      Avestan                 Egyptian_Hieroglyphs    Samaritan   " +
+        "            Lisu                    Bamum                   Javane" +
+        "se                Meetei_Mayek            Imperial_Aramaic        " +
+        "Old_South_Arabian       Inscriptional_Parthian  Inscriptional_Pahl" +
+        "avi   Old_Turkic              Kaithi                  Batak       " +
+        "            Brahmi                  Mandaic                 Chakma" +
+        "                  Meroitic_Cursive        Meroitic_Hieroglyphs    " +
+        "Miao                    Sharada                 Sora_Sompeng      " +
+        "      Takri                   Caucasian_Albanian      Bassa_Vah   " +
+        "            Duployan                Elbasan                 Granth" +
+        "a                 Pahawh_Hmong            Khojki                  " +
+        "Linear_A                Mahajani                Manichaean        " +
+        "      Mende_Kikakui           Modi                    Mro         " +
+        "            Old_North_Arabian       Nabataean               Palmyr" +
+        "ene               Pau_Cin_Hau             Old_Permic              " +
+        "Psalter_Pahlavi         Siddham                 Khudawadi         " +
+        "      Tirhuta                 Warang_Citi             Ahom        " +
+        "            Anatolian_Hieroglyphs   Hatran                  Multan" +
+        "i                 Old_Hungarian           SignWriting             " +
+        "Adlam                   Bhaiksuki               Marchen           " +
+        "      Newa                    Osage                   Tangut      " +
+        "            Masaram_Gondi           Nushu                   Soyomb" +
+        "o                 Zanabazar_Square        Dogra                   " +
+        "Gunjala_Gondi           Makasar                 Medefaidrin       " +
+        "      Hanifi_Rohingya         Sogdian                 Old_Sogdian " +
+        "            Elymaic                 Nandinagari             Nyiake" +
+        "ng_Puachue_Hmong  Wancho                  Chorasmian              " +
+        "Dives_Akuru             Khitan_Small_Script     Yezidi            " +
+        "      Cypro_Minoan            Old_Uyghur              Tangsa      " +
+        "            Toto                    Vithkuqi                Kawi  " +
+        "                  Nag_Mundari             Garay                   " +
+        "Gurung_Khema            Kirat_Rai               Ol_Onal           " +
+        "      Sunuwar                 Todhri                  Tulu_Tigalar" +
+        "i           Sidetic                 Tai_Yo                  Tolong" +
+        "_Siki             Beria_Erfe              "
+}
+
+fn scriptTags() String {
+    "ZzzzZyyyLatnGrekCyrlArmnHebrArabSyrcThaaDevaBengGuruGujrOryaTamlTe" +
+        "luKndaMlymSinhThaiLaooTibtMymrGeorHangEthiCherCansOgamRunrKhmrMong" +
+        "HiraKanaBopoHaniYiiiItalGothDsrtZinhTglgHanoBuhdTagbLimbTaleLinbUg" +
+        "arShawOsmaCprtBraiBugiCoptTaluGlagTfngSyloXpeoKharBaliXsuxPhnxPhag" +
+        "NkooSundLepcOlckVaiiSaurKaliRjngLyciCariLydiChamLanaTavtAvstEgypSa" +
+        "mrLisuBamuJavaMteiArmiSarbPrtiPhliOrkhKthiBatkBrahMandCakmMercMero" +
+        "PlrdShrdSoraTakrAghbBassDuplElbaGranHmngKhojLinaMahjManiMendModiMr" +
+        "ooNarbNbatPalmPaucPermPhlpSiddSindTirhWaraAhomHluwHatrMultHungSgnw" +
+        "AdlmBhksMarcNewaOsgeTangGonmNshuSoyoZanbDogrGongMakaMedfRohgSogdSo" +
+        "goElymNandHmnpWchoChrsDiakKitsYeziCpmnOugrTnsaTotoVithKawiNagmGara" +
+        "GukhKraiOnaoSunuTodrTutgSidtTayoTolsBerf"
+}
+
+fn scriptCount() u64 {
+    175
+}
