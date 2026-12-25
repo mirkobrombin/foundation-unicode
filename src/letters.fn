@@ -125,3 +125,15 @@ fn FoldCode(code u64) u64 {
     if !foldSingles(code, &out) return code
     out.At(0)
 }
+
+// Visits every code point that `FoldCode` changes, with what it becomes.
+fn EachFold(visit fn(u64, u64) void) void {
+    const count = foldSinglesCount()
+    var index u64 = 0
+    while index < count {
+        const code = numberAt(foldSinglesIndex, index * 8, 4)
+        const place = numberAt(foldSinglesIndex, index * 8 + 4, 3)
+        visit(code, numberAt(foldSinglesTexts, place * 4, 4))
+        index += 1
+    }
+}

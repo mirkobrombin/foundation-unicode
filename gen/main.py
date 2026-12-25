@@ -242,8 +242,9 @@ def mapping(name, values, purpose):
         index += number(code, 4) + number(place // 4, 3) + number(len(values[code]), 1)
     body = "package unicode\n\n" + table(name + "Index", index, "the code points that " + purpose) + "\n"
     body += table(name + "Texts", pool, "what they become")
-    body += f"\nfn {name}(code u64, &into vec.Words) bool {{\n    expanded(code, {len(values)}, {name}Index, {name}Texts, &into)\n}}\n"
-    call = f"expanded(code, {len(values)}, {name}Index, {name}Texts, &into)"
+    body += f"\nfn {name}Count() u64 {{\n    {len(values)}\n}}\n"
+    body += f"\nfn {name}(code u64, &into vec.Words) bool {{\n    expanded(code, {name}Count(), {name}Index, {name}Texts, &into)\n}}\n"
+    call = f"expanded(code, {name}Count(), {name}Index, {name}Texts, &into)"
     if len(call) > 76:
         parts = call[9:-1].split(", ")
         body = body.replace(call, "expanded(\n        " + ",\n        ".join(parts) + "\n    )")

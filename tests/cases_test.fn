@@ -80,3 +80,26 @@ test "code points no text can hold are replaced" {
     expect(FromCodes(codes) == "��😀")
     expect(CodeAt("a", 1).Size == 0)
 }
+
+test "folded code points are listed" {
+    var seen u64 = 0
+    EachFold(fn(code u64, fold u64) void capture(&seen) {
+        expect(FoldCode(code) == fold && code != fold)
+        seen += 1
+    })
+    expect(seen == foldSinglesCount())
+}
+
+test "scripts are found by name" {
+    const wrong = ["", "greek", "Gree", "Greek ", "atin", "Old"]
+    for name in wrong {
+        match FindScript(name) {
+            Some(tag): panic("found " + name)
+            None: pass()
+        }
+    }
+    const tag = FindScript("Old_Italic") else {
+        panic("missing")
+    }
+    expect(tag == "Ital")
+}

@@ -309,6 +309,10 @@ fn foldCasesTexts(at u64) u64 {
     symbolAt(foldCasesTextsPart0(), at)
 }
 
+fn foldCasesCount() u64 {
+    1585
+}
+
 fn foldCases(code u64, &into vec.Words) bool {
-    expanded(code, 1585, foldCasesIndex, foldCasesTexts, &into)
+    expanded(code, foldCasesCount(), foldCasesIndex, foldCasesTexts, &into)
 }

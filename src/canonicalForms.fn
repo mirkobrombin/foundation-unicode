@@ -472,6 +472,16 @@ fn canonicalFormsTexts(at u64) u64 {
     symbolAt(canonicalFormsTextsPart0(), at)
 }
 
+fn canonicalFormsCount() u64 {
+    2081
+}
+
 fn canonicalForms(code u64, &into vec.Words) bool {
-    expanded(code, 2081, canonicalFormsIndex, canonicalFormsTexts, &into)
+    expanded(
+        code,
+        canonicalFormsCount(),
+        canonicalFormsIndex,
+        canonicalFormsTexts,
+        &into
+    )
 }

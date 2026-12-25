@@ -308,6 +308,10 @@ fn upperCasesTexts(at u64) u64 {
     symbolAt(upperCasesTextsPart0(), at)
 }
 
+fn upperCasesCount() u64 {
+    1580
+}
+
 fn upperCases(code u64, &into vec.Words) bool {
-    expanded(code, 1580, upperCasesIndex, upperCasesTexts, &into)
+    expanded(code, upperCasesCount(), upperCasesIndex, upperCasesTexts, &into)
 }

@@ -1,6 +1,6 @@
 format foundation.package/v1
 name unicode
-version 0.1.0
+version 0.1.1
 language 2
 fcs strict
 source src

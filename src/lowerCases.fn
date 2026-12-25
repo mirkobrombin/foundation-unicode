@@ -289,6 +289,10 @@ fn lowerCasesTexts(at u64) u64 {
     symbolAt(lowerCasesTextsPart0(), at)
 }
 
+fn lowerCasesCount() u64 {
+    1488
+}
+
 fn lowerCases(code u64, &into vec.Words) bool {
-    expanded(code, 1488, lowerCasesIndex, lowerCasesTexts, &into)
+    expanded(code, lowerCasesCount(), lowerCasesIndex, lowerCasesTexts, &into)
 }

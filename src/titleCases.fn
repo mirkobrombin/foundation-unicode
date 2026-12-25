@@ -43,6 +43,10 @@ fn titleCasesTexts(at u64) u64 {
     symbolAt(titleCasesTextsPart0(), at)
 }
 
+fn titleCasesCount() u64 {
+    135
+}
+
 fn titleCases(code u64, &into vec.Words) bool {
-    expanded(code, 135, titleCasesIndex, titleCasesTexts, &into)
+    expanded(code, titleCasesCount(), titleCasesIndex, titleCasesTexts, &into)
 }

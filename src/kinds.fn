@@ -65,3 +65,14 @@ fn ScriptTag(code u64) String {
     const at = scriptOf(code) * 4
     slice(scriptTags(), at, at + 4)
 }
+
+// Returns the four letters of a script by its name, such as `Grek` for
+// `Greek`, or nothing when there is no such script.
+fn FindScript(name String) Option<String> {
+    if name == "" || text.Contains(name, " ") return .None
+    const at = text.Find(scriptNames() + " ", name + " ") else {
+        return .None
+    }
+    if at % 24 != 0 return .None
+    .Some(slice(scriptTags(), at / 6, at / 6 + 4))
+}
