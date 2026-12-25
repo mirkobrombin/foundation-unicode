@@ -3,6 +3,35 @@ package unicode
 import std.text
 import vec
 
+// Changes the case of a letter of ASCII, without a look at the tables. Codes
+// from `first` on for a whole alphabet change by adding `up` and taking `down`.
+fn shifted(
+    code u64,
+    first u64,
+    up u64,
+    down u64,
+    &out vec.Words
+) bool {
+    if code < first || code > first + 25 return false
+    out.Push(code + up - down)
+    true
+}
+
+fn upperOf(code u64, &out vec.Words) bool {
+    if code < 128 return shifted(code, 97, 0, 32, &out)
+    upperCases(code, &out)
+}
+
+fn lowerOf(code u64, &out vec.Words) bool {
+    if code < 128 return shifted(code, 65, 32, 0, &out)
+    lowerCases(code, &out)
+}
+
+fn foldOf(code u64, &out vec.Words) bool {
+    if code < 128 return shifted(code, 65, 32, 0, &out)
+    foldCases(code, &out)
+}
+
 fn mapped(
     value String,
     change fn(u64, &vec.Words) bool
@@ -22,7 +51,7 @@ fn mapped(
 
 // Returns a text in upper case. `ß` becomes `SS`.
 fn Upper(value String) String {
-    mapped(value, upperCases)
+    mapped(value, upperOf)
 }
 
 // Returns a text in lower case. A sigma that ends a word becomes `ς`.
@@ -43,7 +72,7 @@ fn lowerAt(codes vec.Words, index usize, &out vec.Words) void {
         out.Push(962)
         return
     }
-    if !lowerCases(code, &out) {
+    if !lowerOf(code, &out) {
         out.Push(code)
     }
 }
@@ -95,7 +124,7 @@ fn titled(word String) String {
     }
     if index < codes.Len() {
         const code = codes.At(index)
-        if !titleCases(code, &out) && !upperCases(code, &out) {
+        if !titleCases(code, &out) && !upperOf(code, &out) {
             out.Push(code)
         }
         index += 1
@@ -110,7 +139,7 @@ fn titled(word String) String {
 // Returns the form that a text shares with every other that differs only in
 // case. It is for comparing, not for showing.
 fn Fold(value String) String {
-    mapped(value, foldCases)
+    mapped(value, foldOf)
 }
 
 // Reports whether two texts differ at most in case.
