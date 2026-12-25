@@ -1,5 +1,5 @@
 format foundation.lock/v1
-root unicode 0.1.1
+root unicode 0.1.2
 target linux
-package vec 0.1.0 sha256:0a6ca78361aa52b02deac14d8be38e3042fb61d44c68bacd27f7d74674c02c35 registry foundation
+package vec 0.1.1 sha256:807efa5e5ae85ba623be9be18ddd394d797cafe400a2fd752afbc3e5842d3bbb registry foundation
 edge unicode vec

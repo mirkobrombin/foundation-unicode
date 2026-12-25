@@ -73,15 +73,15 @@ fn endsWord(codes vec.Words, index usize) bool {
 // Returns a text with every word starting in upper case and going on in
 // lower case.
 fn Title(value String) String {
-    var out = ""
+    var out = vec.NewText()
     var at u64 = 0
     const size = text.ByteLen(value)
     while at < size {
         const end = NextWord(value, at)
-        out += titled(slice(value, at, end))
+        out.Add(titled(slice(value, at, end)))
         at = end
     }
-    out
+    out.Take()
 }
 
 fn titled(word String) String {
